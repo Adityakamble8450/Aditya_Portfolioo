@@ -109,11 +109,19 @@ That works locally, but on Render the filesystem is not permanent. This means fi
 
 For a stable production setup, move uploads to cloud storage such as:
 
+- ImageKit
 - Cloudinary
 - AWS S3
 - Supabase Storage
 
-If you want, I can do that migration for you next.
+This repo now supports ImageKit when these backend environment variables are set:
+
+- `IMAGEKIT_PUBLIC_KEY`
+- `IMAGEKIT_PRIVATE_KEY`
+- `IMAGEKIT_URL_ENDPOINT`
+
+When those values are present, uploads go to ImageKit and MongoDB stores the returned CDN URL plus `publicId`.
+When those values are missing, the backend falls back to `backend/uploads` for local development.
 
 ## 6. Recommended deployment order
 

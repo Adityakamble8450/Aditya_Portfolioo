@@ -1,6 +1,7 @@
 import Profile from "../model/Profile.model.js";
 import { asyncHandler } from "../middleware/asyncHandler.js";
-import { buildFileUrl, parseMaybeJson } from "../utils/parseBody.js";
+import { parseMaybeJson } from "../utils/parseBody.js";
+import { persistUploadedFile } from "../utils/uploadStorage.js";
 
 export const getPublicProfile = asyncHandler(async (_req, res) => {
   const profile = await Profile.findOne({ isActive: true }).sort({ updatedAt: -1 });
@@ -15,7 +16,9 @@ export const getAdminProfile = asyncHandler(async (_req, res) => {
 export const upsertProfile = asyncHandler(async (req, res) => {
   let profile = await Profile.findOne().sort({ updatedAt: -1 });
 
-  const uploadedFileUrl = buildFileUrl(req, req.file);
+  const uploadedFile = await persistUploadedFile(req, req.file, {
+    folder: "/portfolio/profile",
+  });
   const socialLinks = parseMaybeJson(req.body.socialLinks, undefined);
   const navLinks = parseMaybeJson(req.body.navLinks, undefined);
   const profileImages = parseMaybeJson(req.body.profileImages, undefined);
@@ -55,14 +58,15 @@ export const upsertProfile = asyncHandler(async (req, res) => {
     if (profileImages !== undefined) profile.profileImages = profileImages;
   }
 
-  if (uploadedFileUrl) {
+  if (uploadedFile) {
     const existingImages = Array.isArray(profile.profileImages)
       ? profile.profileImages
       : [];
     profile.profileImages = [
       ...existingImages,
       {
-        url: uploadedFileUrl,
+        url: uploadedFile.url,
+        publicId: uploadedFile.publicId,
         alt: req.body.imageAlt || profile.fullName || "Profile image",
       },
     ];

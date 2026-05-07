@@ -1,9 +1,12 @@
 import Project from "../model/Project.model.js";
 import { asyncHandler } from "../middleware/asyncHandler.js";
-import { buildFileUrl, normalizeStringArray } from "../utils/parseBody.js";
+import { normalizeStringArray } from "../utils/parseBody.js";
+import { persistUploadedFile } from "../utils/uploadStorage.js";
 
-const buildProjectPayload = (req) => {
-  const fileUrl = buildFileUrl(req, req.file);
+const buildProjectPayload = async (req) => {
+  const uploadedFile = await persistUploadedFile(req, req.file, {
+    folder: "/portfolio/projects",
+  });
 
   return {
     title: req.body.title,
@@ -15,10 +18,11 @@ const buildProjectPayload = (req) => {
     featured: req.body.featured === "true" || req.body.featured === true,
     status: req.body.status || "published",
     sortOrder: Number(req.body.sortOrder || 0),
-    ...(fileUrl
+    ...(uploadedFile
       ? {
           image: {
-            url: fileUrl,
+            url: uploadedFile.url,
+            publicId: uploadedFile.publicId,
             alt: req.body.imageAlt || req.body.title || "Project image",
           },
         }
@@ -58,7 +62,7 @@ export const getAdminProjects = asyncHandler(async (_req, res) => {
 });
 
 export const createProject = asyncHandler(async (req, res) => {
-  const payload = buildProjectPayload(req);
+  const payload = await buildProjectPayload(req);
 
   if (!payload.title || !payload.slug || !payload.description || !payload.image) {
     return res.status(400).json({
@@ -77,7 +81,7 @@ export const updateProject = asyncHandler(async (req, res) => {
     return res.status(404).json({ message: "Project not found" });
   }
 
-  const payload = buildProjectPayload(req);
+  const payload = await buildProjectPayload(req);
 
   Object.assign(project, payload);
 
